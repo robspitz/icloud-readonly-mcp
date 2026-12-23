@@ -1,0 +1,47 @@
+[project]
+name = "icloud-readonly-mcp"
+version = "0.1.0"
+description = "Read-only MCP server for iCloud Mail and Calendar"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["mcp", "icloud", "caldav", "imap", "model-context-protocol", "read-only"]
+authors = [
+    { name = "Billy McDiarmid", email = "billy.mcdiarmid@gmail.com" },
+    { name = "Rob Spitz" }
+]
+maintainers = [
+    { name = "Rob Spitz" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "caldav>=3.7.0",
+    "icalendar>=7.3.2",
+    "keyring>=25.7.0",
+    "lxml>=6.2.0",
+    "mcp[cli]>=2.3.0",
+    "recurring-ical-events>=3.8.2",
+    "starlette>=1.10.0",
+    "truststore>=0.10.5",
+    "uvicorn>=0.55.0",
+]
+
+[project.urls]
+Repository = "https://github.com/robspitz/icloud-readonly-mcp"
+Upstream = "https://github.com/mcdscot/icloud-mcp"
+
+[project.scripts]
+icloud-readonly-mcp = "icloud_mcp:main"
+
+[build-system]
+requires = ["uv_build>=0.9.5,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "icloud_mcp"
+module-root = "src"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

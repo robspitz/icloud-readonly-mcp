@@ -1,0 +1,33 @@
+# Copy to fly.toml (which is git-ignored) and fill in your own values:
+#   cp fly.example.toml fly.toml
+# Never commit your real fly.toml, and never put secrets in it.
+# Secrets go in your host's secret store, for example:
+#   fly secrets set ICLOUD_USERNAME=... ICLOUD_APP_PASSWORD=... MCP_API_KEY=...
+app = "your-app-name"        # must be unique across all of Fly.io
+primary_region = "iad"       # nearest region to you: `fly platform regions`
+
+[build]
+
+[env]
+  PORT = "8080"
+  # IANA time zone used for times given without an offset, e.g. "America/New_York".
+  # Fly machines run in UTC, so set this to your own zone.
+  ICLOUD_TIMEZONE = "UTC"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"   # stop when idle; first request after that takes a few seconds
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
