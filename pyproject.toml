@@ -1,11 +1,11 @@
 [project]
 name = "icloud-readonly-mcp"
-version = "0.1.0"
-description = "Read-only MCP server for iCloud Mail and Calendar"
+version = "0.2.0"
+description = "Read-only MCP server for iCloud Mail, Calendar and Contacts"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["mcp", "icloud", "caldav", "imap", "model-context-protocol", "read-only"]
+keywords = ["mcp", "icloud", "caldav", "carddav", "contacts", "imap", "model-context-protocol", "read-only"]
 authors = [
     { name = "Billy McDiarmid", email = "billy.mcdiarmid@gmail.com" },
     { name = "Rob Spitz" }

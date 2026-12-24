@@ -1,6 +1,6 @@
-"""MCP server exposing read-only iCloud Mail and Calendar.
+"""MCP server exposing read-only iCloud Mail, Calendar and Contacts.
 
-Only five read tools exist. The write tools from the upstream project were
+Only six read tools exist. The write tools from the upstream project were
 removed in code, along with the underlying write functions, so there is no
 setting that can turn writing back on.
 """
@@ -16,16 +16,18 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from . import calendar as cal
+from . import contacts
 from . import mail
 from .config import CredentialsMissing
 
 server = MCPServer(
     name="icloud-readonly",
     instructions=(
-        "Access to the user's iCloud Mail and iCloud Calendar. "
+        "Access to the user's iCloud Mail, iCloud Calendar and iCloud Contacts. "
         "Times are ISO 8601; times without an offset are the user's local time. "
         "Mail messages are addressed by (mailbox, uid) from icloud_search_messages; "
-        "calendar events by event_id from icloud_list_events. "
+        "calendar events by event_id from icloud_list_events; "
+        "contacts are found with icloud_search_contacts (name, email, phone or organisation). "
         "This server is READ-ONLY: no tool can send, move, flag, draft, create, update or delete anything, and reading a message never marks it read."
     ),
 )
@@ -40,7 +42,7 @@ def _errors(fn: F) -> F:
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         try:
             return fn(*args, **kwargs)
-        except (cal.CalendarError, mail.MailError, CredentialsMissing) as exc:
+        except (cal.CalendarError, contacts.ContactsError, mail.MailError, CredentialsMissing) as exc:
             raise ToolError(str(exc)) from exc
 
     return wrapper  # type: ignore[return-value]
@@ -121,3 +123,17 @@ def icloud_list_events(
     If a subscribed feed cannot be fetched, its error is listed under `warnings` and the rest still return.
     """
     return cal.list_events(start, end, calendar, query, limit, include_subscribed)
+
+
+@server.tool(name="icloud_search_contacts", annotations=READ)
+@_errors
+def icloud_search_contacts(
+    query: Annotated[str, Field(min_length=2, description="Substring of a name, email address, phone number, organisation or job title.")],
+    limit: Annotated[int, Field(ge=1, le=25)] = 10,
+) -> dict[str, Any]:
+    """Search iCloud Contacts and return matching contacts: name, emails, phones, organisation and title.
+
+    Read-only and capped at 25 results; there is no way to list or export the whole address book.
+    Notes, addresses and other card fields are never returned.
+    """
+    return contacts.search_contacts(query, limit)

@@ -1,15 +1,17 @@
 # icloud-readonly-mcp
 
 An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant read your
-**iCloud Mail** and **iCloud Calendar** - and nothing else. It cannot send, draft,
-move, flag, create, update or delete anything, and reading a message never marks
-it as read.
+**iCloud Mail**, **iCloud Calendar** and **iCloud Contacts** - and nothing else.
+It cannot send, draft, move, flag, create, update or delete anything, and reading
+a message never marks it as read.
 
 This is a hardened, read-only fork of
 [mcdscot/icloud-mcp](https://github.com/mcdscot/icloud-mcp) by Billy McDiarmid,
 used under the MIT licence. All credit for the original server goes to him. This
 fork exists because I wanted the read access without handing an AI assistant the
-keys to write to my mailbox and calendar.
+keys to write to my mailbox, calendar or address book. Contacts support was
+added in this fork - the original server did not have it - and was written
+read-only from the start: it contains no code that can change a contact.
 
 ## What was changed
 
@@ -24,6 +26,11 @@ keys to write to my mailbox and calendar.
   limited: 10 failures per IP address in 5 minutes, then HTTP 429.
 - Subscribed calendar feed URLs, which often contain private tokens, are never
   returned to callers - only the publisher's host name.
+- Contacts are searched, never exported: a query is required, results are
+  capped at 25, and only name, email addresses, phone numbers, organisation
+  and job title are returned. Notes, postal addresses, photos and everything
+  else on the card are dropped before anything reaches the caller. Contact
+  data is never logged or cached.
 
 ## Tools
 
@@ -34,6 +41,7 @@ keys to write to my mailbox and calendar.
 | `icloud_get_message` | Read one message: headers, body as text, attachment list |
 | `icloud_list_calendars` | List your calendars and any subscribed feeds |
 | `icloud_list_events` | List events in a time range, recurring events expanded |
+| `icloud_search_contacts` | Search contacts by name, email, phone, organisation or title (max 25) |
 
 Notes:
 
@@ -45,6 +53,9 @@ Notes:
 - Legacy CalDAV Reminders lists are hidden. Current Reminders are not available
   over CalDAV.
 - All-day events report `end` as the last day, inclusive.
+- Contact search matches substrings, case-insensitively; phone numbers match
+  on digits, so spacing and punctuation do not matter. There is deliberately
+  no tool that lists the whole address book.
 
 ## Requirements
 
@@ -60,7 +71,7 @@ Notes:
 git clone https://github.com/robspitz/icloud-readonly-mcp.git
 cd icloud-readonly-mcp
 uv run icloud-readonly-mcp setup    # prompts for Apple ID and app-specific password
-uv run icloud-readonly-mcp check    # verifies Mail and Calendar sign-in
+uv run icloud-readonly-mcp check    # verifies Mail, Calendar and Contacts sign-in
 ```
 
 `setup` stores the credentials in your system keychain (macOS Keychain, Windows
@@ -116,9 +127,14 @@ hosts work the same way: run the `Dockerfile` and set the same variables.
 
 ## Security
 
-Read-only does not mean risk-free. This server can still read your mail and
-calendar, so treat it accordingly.
+Read-only does not mean risk-free. This server can still read your mail,
+calendar and contacts, so treat it accordingly.
 
+- **Other people's data.** Contacts are mostly information about other
+  people, who never agreed to an AI assistant reading it. The search-only,
+  capped, minimal-fields design limits casual exposure, but think before
+  pointing this at an address book full of clients or colleagues, and before
+  repeating a contact's details anywhere else.
 - **Prompt injection.** Emails and calendar invites are written by other people.
   An assistant reading them can be tricked by instructions hidden in a message.
   Read-only limits the damage it can do with your mailbox, but it can still be
@@ -128,9 +144,15 @@ calendar, so treat it accordingly.
   key, give it only to your MCP client's credential store, never paste it into
   a chat, and rotate it if it leaks. Failed attempts are rate limited, but that
   is a speed bump, not a substitute for a strong key.
-- **Use an app-specific password**, never your Apple ID password. You can revoke
-  it at any time at [account.apple.com](https://account.apple.com) without
-  affecting anything else.
+- **Use an app-specific password**, never your Apple ID password. The same
+  app-specific password covers Mail, Calendar and Contacts - no extra setup.
+  You can revoke it at any time at
+  [account.apple.com](https://account.apple.com) without affecting anything
+  else.
+- **Credentials only go to Apple.** Authenticated Contacts requests are sent
+  only to `contacts.icloud.com` and its per-account partitions over HTTPS,
+  and redirects are checked before they are followed, so the password cannot
+  be forwarded to another host.
 - **Single user.** One deployment serves one iCloud account. There is no
   per-user isolation, so do not share a deployment.
 - **Keep secrets out of git.** Credentials belong in your keychain locally, or

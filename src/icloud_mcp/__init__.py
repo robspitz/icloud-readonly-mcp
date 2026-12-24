@@ -1,8 +1,8 @@
-"""Read-only iCloud Mail + Calendar MCP server.
+"""Read-only iCloud Mail + Calendar + Contacts MCP server.
 
     icloud-readonly-mcp          run the MCP server over stdio
     icloud-readonly-mcp setup    store Apple ID + app-specific password in the macOS Keychain
-    icloud-readonly-mcp check    verify the stored credentials against IMAP and CalDAV
+    icloud-readonly-mcp check    verify the stored credentials against IMAP, CalDAV and CardDAV
     icloud-readonly-mcp serve-http   run over Streamable HTTP on $PORT, requiring $MCP_API_KEY
 """
 
@@ -13,7 +13,7 @@ import sys
 
 
 def _check() -> int:
-    from . import calendar, mail
+    from . import calendar, contacts, mail
 
     ok = True
     try:
@@ -28,6 +28,12 @@ def _check() -> int:
     except Exception as exc:  # noqa: BLE001
         ok = False
         print(f"Calendar: FAILED - {exc}")
+    try:
+        books = contacts.check()
+        print(f"Contacts: OK ({books} address book{'s' if books != 1 else ''})")
+    except Exception as exc:  # noqa: BLE001
+        ok = False
+        print(f"Contacts: FAILED - {exc}")
     return 0 if ok else 1
 
 
